@@ -37,6 +37,17 @@ test('每个玩家只收到自己的身份与手牌', () => {
   }
 });
 
+test('身份池唯一且查看进度不泄露身份内容', () => {
+  const { service, room } = createStartedRoom(6);
+  const witness = room.players.find((player) => player.role === 'witness');
+  service.markIdentityViewed(room.code, witness.id);
+  const hostView = service.publicView(room, room.hostId);
+  assert.equal(room.players.filter((player) => player.role === 'witness').length, 1);
+  assert.equal(room.players.filter((player) => player.role === 'killer').length, 1);
+  assert.equal(hostView.players.find((player) => player.id === witness.id).identityViewed, true);
+  if (witness.id !== room.hostId) assert.equal(hostView.players.find((player) => player.id === witness.id).role, undefined);
+});
+
 test('帮凶只知道真凶身份，不收到案件组合', () => {
   const { service, room } = createStartedRoom(6);
   const accomplice = room.players.find((player) => player.role === 'accomplice');
@@ -75,4 +86,3 @@ test('只有房主能解散房间', () => {
   service.dissolveRoom(room.code, host.id);
   assert.equal(service.rooms.has(room.code), false);
 });
-

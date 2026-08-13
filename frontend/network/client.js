@@ -21,7 +21,11 @@ export function createNetwork(onSnapshot, onConnection, onClosed) {
       socket.on('connect', () => {
         onConnection('connected');
         socket.emit('room:subscribe', session, (reply) => {
-          if (!reply.ok) onConnection('error', reply.error.message);
+          if (!reply.ok) {
+            const fatalCodes = new Set(['ROOM_NOT_FOUND', 'PLAYER_NOT_FOUND', 'INVALID_TOKEN']);
+            if (fatalCodes.has(reply.error.code)) onClosed(reply.error);
+            else onConnection('error', reply.error.message);
+          }
         });
       });
       socket.on('disconnect', () => onConnection('disconnected'));

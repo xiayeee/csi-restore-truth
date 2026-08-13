@@ -1,7 +1,9 @@
 import { clearSession, getState, saveSession, update } from './store.js';
 import { clearRoomLocal, replaceWitnessEvidence, saveLocalGame } from './localGame.js';
+import { createPreviewPatch } from '../ui/preview.js';
 
 export function createActions(network) {
+  const previewView = (view) => update(createPreviewPatch(view));
   const attempt = async (work) => {
     try { update({ error: '' }); await work(); }
     catch (error) { update({ error: error.message }); }
@@ -20,32 +22,54 @@ export function createActions(network) {
     update({ localGame: next });
   };
   return {
-    createRoom: (nickname) => attempt(async () => connect(await network.createRoom(nickname))),
-    joinRoom: (roomCode, nickname) => attempt(async () => connect(await network.joinRoom(roomCode.trim(), nickname))),
+    openEntry: () => getState().previewMode ? previewView('entry') : update({ screen: 'home' }),
+    backToCover: () => getState().previewMode ? previewView('cover') : update({ screen: 'cover', uiModal: null }),
+    createRoom: (nickname) => getState().previewMode ? previewView('lobby') : attempt(async () => connect(await network.createRoom(nickname))),
+    joinRoom: (roomCode, nickname) => getState().previewMode ? previewView('lobby') : attempt(async () => connect(await network.joinRoom(roomCode.trim(), nickname))),
     reconnect: () => { const { session } = getState(); if (session) connect(session); },
-    start: () => attempt(() => network.emit('game:start')),
-    endGame: () => attempt(() => network.emit('game:end')),
-    dissolveRoom: () => attempt(() => network.emit('room:dissolve')),
-    showRole: () => { updateLocal((local) => { local.roleViewed = true; }); update({ roleVisible: true }); },
-    hideRole: () => { updateLocal((local) => { local.roleHidden = true; }); update({ roleVisible: false }); },
+    start: () => getState().previewMode ? previewView('identity') : attempt(() => network.emit('game:start')),
+    endGame: () => getState().previewMode ? previewView('lobby') : attempt(() => network.emit('game:end')),
+    dissolveRoom: () => getState().previewMode ? previewView('cover') : attempt(() => network.emit('room:dissolve')),
+    showRole: () => {
+      updateLocal((local) => { local.roleViewed = true; });
+      update({ roleVisible: true });
+      if (!getState().previewMode) attempt(() => network.emit('identity:viewed'));
+    },
+    refreshRoom: () => getState().previewMode ? update({ error: '' }) : attempt(() => network.emit('room:refresh')),
+    hideRole: () => { updateLocal((local) => { local.roleHidden = true; }); update({ roleVisible: false, ...(getState().previewMode ? { previewView: 'suspect' } : {}) }); },
     revealCard: (cardId) => updateLocal((local) => { if (!local.revealedIds.includes(cardId)) local.revealedIds.push(cardId); }),
+    revealEvidence: (cardId) => updateLocal((local) => { if (!local.witness.revealedEvidenceIds.includes(cardId)) local.witness.revealedEvidenceIds.push(cardId); }),
     selectAnswer: (methodId, clueId) => updateLocal((local) => { if (!local.selectedAnswer) local.selectedAnswer = { methodId, clueId }; }),
     placeMarker: (marker, evidenceId, optionIndex) => updateLocal((local) => {
       const markers = local.witness.markers;
       Object.keys(markers).forEach((number) => {
-        if (markers[number]?.evidenceId === evidenceId && markers[number]?.optionIndex === optionIndex) markers[number] = null;
+        if (markers[number]?.evidenceId === evidenceId) markers[number] = null;
       });
       markers[marker] = { evidenceId, optionIndex: Number(optionIndex) };
     }),
     recallMarker: (marker) => updateLocal((local) => { local.witness.markers[marker] = null; }),
     recallMarkers: () => updateLocal((local) => { Object.keys(local.witness.markers).forEach((key) => { local.witness.markers[key] = null; }); }),
-    replaceEvidence: (type, currentId) => updateLocal((local) => replaceWitnessEvidence(local, type, currentId)),
+    openReplacement: (type, currentId) => update({ uiModal: { type: 'replacement', cardType: type, currentId } }),
+    drawScene: () => updateLocal((local) => {
+      const card = local.witness.sceneDeck.shift();
+      if (card) local.witness.drawnScenes.push(card);
+    }),
+    replaceEvidence: (type, currentId, replacementId) => {
+      updateLocal((local) => replaceWitnessEvidence(local, type, currentId, replacementId));
+      update({ uiModal: null });
+    },
     drawEvent: () => updateLocal((local) => {
       const card = local.witness.eventDeck.shift();
-      if (card) local.witness.drawnEvents.push({ ...card, collapsed: false });
+      if (card) local.witness.drawnEvents.push({ ...card, revealed: false, collapsed: false });
     }),
+    revealEvent: (eventId) => updateLocal((local) => { const event = local.witness.drawnEvents.find((item) => item.id === eventId); if (event) event.revealed = true; }),
     toggleEvent: (eventId, collapsed) => updateLocal((local) => { const event = local.witness.drawnEvents.find((item) => item.id === eventId); if (event) event.collapsed = collapsed; }),
-    leaveLocal: () => { const code = getState().room?.code; if (code) clearRoomLocal(code); clearSession(); },
+    openCardDetail: (cardId) => update({ uiModal: { type: 'card-detail', cardId } }),
+    closeModal: () => update({ uiModal: null }),
+    returnToWaiting: () => update({ screen: 'waiting', uiModal: null }),
+    resumeGame: () => update({ screen: 'room' }),
+    leaveLocal: () => { if (getState().previewMode) return previewView('cover'); const code = getState().room?.code; if (code) clearRoomLocal(code); clearSession(); },
+    previewView,
     toggleRules: () => update({ rulesVisible: !getState().rulesVisible }),
   };
 }

@@ -1,4 +1,6 @@
 node_modules/
+.pnpm-store/
+pnpm-lock.yaml
 coverage/
 dist/
 .cache/
@@ -18,4 +20,3 @@ Thumbs.db
 playwright-report/
 test-results/
 frontend/screenshots/
-

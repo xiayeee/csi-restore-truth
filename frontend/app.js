@@ -8,7 +8,8 @@ import { createRenderer } from './ui/render.js';
 const network = createNetwork(
   (room) => {
     if (room.status === 'lobby') clearRoomLocal(room.code);
-    update({ room, localGame: loadLocalGame(room, getState().session.playerId), screen: 'room', error: '', roleVisible: false });
+    const screen = getState().screen === 'waiting' && room.status === 'playing' ? 'waiting' : 'room';
+    update({ room, localGame: loadLocalGame(room, getState().session.playerId), screen, error: '', roleVisible: false, uiModal: null });
   },
   (connection, error = '') => update({ connection, error }),
   ({ message }) => {
@@ -21,4 +22,7 @@ const actions = createActions(network);
 const render = createRenderer(document.querySelector('#app'), actions);
 subscribe(render);
 render(getState());
-if (getState().session) actions.reconnect();
+if (getState().previewMode) {
+  document.body.classList.add('preview-mode');
+  actions.previewView('cover');
+} else if (getState().session) actions.reconnect();

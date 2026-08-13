@@ -68,6 +68,7 @@ class RoomService {
       isHost,
       online: true,
       role: null,
+      identityViewed: false,
       hand: { methods: [], clues: [] },
     };
   }
@@ -109,6 +110,7 @@ class RoomService {
     let handIndex = 0;
     room.players.forEach((player, index) => {
       player.role = shuffledRoles[index];
+      player.identityViewed = false;
       if (player.role !== 'witness') {
         player.hand.methods = methods.slice(handIndex * 4, handIndex * 4 + 4).map(clone);
         player.hand.clues = clues.slice(handIndex * 4, handIndex * 4 + 4).map(clone);
@@ -126,8 +128,17 @@ class RoomService {
     room.status = 'lobby';
     room.players.forEach((player) => {
       player.role = null;
+      player.identityViewed = false;
       player.hand = { methods: [], clues: [] };
     });
+  }
+
+  markIdentityViewed(roomCode, playerId) {
+    const room = this.requireRoom(roomCode);
+    const player = this.requirePlayer(room, playerId);
+    if (room.status !== 'playing' || !player.role) throw new RoomError('INVALID_PHASE', '当前没有可查看的身份');
+    player.identityViewed = true;
+    return room;
   }
 
   dissolveRoom(roomCode, playerId) {
@@ -153,6 +164,8 @@ class RoomService {
         nickname: player.nickname,
         isHost: player.id === room.hostId,
         online: player.online,
+        identityAssigned: Boolean(player.role),
+        identityViewed: Boolean(player.identityViewed),
         role: player.id === viewerId ? player.role : undefined,
         hand: player.id === viewerId ? clone(player.hand) : undefined,
       })),
