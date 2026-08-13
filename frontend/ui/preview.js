@@ -1,7 +1,7 @@
 import { eventPool, locationPool, scenePool } from '../game/localGame.js';
 
-const methods = ['扳手', '匕首', '毒药', '绳索'].map((name, index) => ({ id: `preview-method-${index + 1}`, name }));
-const clues = ['票据', '手套', '钥匙', '怀表'].map((name, index) => ({ id: `preview-clue-${index + 1}`, name }));
+const methods = ['酒瓶', '大麻', '铁铲', '放血'].map((name, index) => ({ id: `preview-method-${index + 1}`, name }));
+const clues = ['漫画', '配方', '票据', '制服'].map((name, index) => ({ id: `preview-clue-${index + 1}`, name }));
 
 function players(role = null) {
   return [
