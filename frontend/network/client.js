@@ -1,0 +1,39 @@
+const config = window.CSI_CONFIG || { apiBaseUrl: window.location.origin };
+
+async function request(path, options = {}) {
+  const response = await fetch(`${config.apiBaseUrl}${path}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || '请求失败');
+  return data;
+}
+
+export function createNetwork(onSnapshot, onConnection) {
+  let socket;
+  return {
+    createRoom: (nickname) => request('/api/rooms', { method: 'POST', body: JSON.stringify({ nickname }) }),
+    joinRoom: (roomCode, nickname, token) => request(`/api/rooms/${roomCode}/join`, { method: 'POST', body: JSON.stringify({ nickname, token }) }),
+    connect(session) {
+      socket?.disconnect();
+      socket = window.io(config.apiBaseUrl);
+      socket.on('connect', () => {
+        onConnection('connected');
+        socket.emit('room:subscribe', session, (reply) => {
+          if (!reply.ok) onConnection('error', reply.error.message);
+        });
+      });
+      socket.on('disconnect', () => onConnection('disconnected'));
+      socket.on('connect_error', (error) => onConnection('error', error.message));
+      socket.on('room:snapshot', onSnapshot);
+    },
+    emit(event, payload = {}) {
+      return new Promise((resolve, reject) => {
+        if (!socket?.connected) return reject(new Error('尚未连接房间'));
+        socket.emit(event, payload, (reply) => reply.ok ? resolve(reply.result) : reject(new Error(reply.error.message)));
+      });
+    },
+  };
+}
+

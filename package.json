@@ -1,0 +1,13 @@
+{
+  "name": "csi-restore-the-truth",
+  "version": "0.2.0",
+  "private": true,
+  "workspaces": ["backend"],
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "start": "npm --workspace backend start",
+    "test": "npm --workspace backend test"
+  },
+  "engines": { "node": ">=20" }
+}
+
