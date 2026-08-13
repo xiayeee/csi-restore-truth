@@ -2,7 +2,7 @@
 
 一个面向 4–10 人、每人一台设备的开源桌游网页辅助工具。它负责创建/加入房间、同步玩家列表、随机身份和个人手牌；翻牌、凶手选牌、目击者公共证据、效果牌与 1–6 号数字标志物只保存在各自设备。发言、推理、猜牌、投票与胜负结算全部在线下人工完成。
 
-> 当前阶段：**Plan 2 — 基础脚手架待验收**。已有可运行的前后端、内存房间与纯色色块交互页面；正式刑侦视觉仍留在 Plan 3。
+> 当前阶段：交互原型、卡牌库与部署适配已经完成；待连接 GitHub 与 Render 账号后发布公网测试版本。
 
 ## 产品边界
 
@@ -100,6 +100,14 @@ Windows PowerShell 若因执行策略阻止 `npm.ps1`，可以使用 `npm.cmd in
 - 后端仅使用进程内存，重启、休眠或重新部署会清空所有房间。
 
 完整步骤、免费实例限制、安全验证和自托管备选见 [部署指南](docs/deploy.md)。实际发布配置在 Plan 5 生成并验证。
+
+仓库已提供：
+
+- `.github/workflows/pages.yml`：从 `main` 自动发布 `frontend/` 到 GitHub Pages；
+- `render.yaml`：创建免费 Render Node Web Service；
+- `frontend/bootstrap.js`：从生产后端地址加载 Socket.IO 客户端，并显示冷启动提示。
+
+发布顺序：先部署 Render 后端，再在 GitHub 仓库变量 `BACKEND_URL` 中填写 Render HTTPS 地址，最后触发 Pages 工作流。Render 环境变量 `ALLOWED_ORIGINS` 应填写完整 GitHub Pages Origin。
 
 ## Git 工作流
 

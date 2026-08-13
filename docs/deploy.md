@@ -1,6 +1,6 @@
 # 部署指南：Git Pages 前端 + 独立 Node 后端
 
-> 文档状态：Plan 1 部署设计；具体脚本和文件名将在 Plan 2/Plan 5 随实现校准。  
+> 文档状态：Plan 5 部署配置已落地；完成 GitHub 与 Render 账号授权后即可发布。
 > 架构目标：同一开源仓库存放完整前后端，前端静态发布，后端提供跨公网实时同步。
 
 ## 1. 部署拓扑
@@ -48,17 +48,13 @@ Codex Site 仅用于本地前端预览，不是生产托管，也不保存联机
 
 3. 为前端提供生产配置，例如 `frontend/config.production.js`，只包含公开的后端 URL：
 
-   ```js
-   window.CSI_CONFIG = {
-     apiBaseUrl: "https://<backend-service>.onrender.com",
-   };
-   ```
+   本仓库的 Pages 工作流读取 GitHub Actions 仓库变量 `BACKEND_URL`，并在发布产物中生成对应的 `frontend/config.js`。
 
    这不是密钥；禁止在前端放置任何服务端秘密。
 
 ### 4.2 发布源方案
 
-本项目是静态 HTML/CSS/JS 时，优先使用 GitHub Actions 将 `frontend/` 目录作为 Pages artifact 发布。Plan 5 再生成实际 workflow，避免 Plan 1 越界写部署代码。工作流应：
+本项目通过 `.github/workflows/pages.yml` 将 `frontend/` 目录作为 Pages artifact 发布。工作流会：
 
 1. 仅在 `main` 推送或手动触发；
 2. 检出仓库；
@@ -109,11 +105,11 @@ Gitee Pages 的可用范围、实名认证、审核、自动部署与自定义�
 
 ### 6.2 创建 Web Service
 
-1. 在 Render 创建 Web Service 并连接公开 Git 仓库。
+1. 在 Render 使用仓库根目录的 `render.yaml` 创建 Blueprint，或手动创建 Web Service 并连接 Git 仓库。
 2. 分支选择 `main`。
-3. Root Directory 选择 `backend`。
+3. Root Directory 选择 `backend`（Blueprint 已配置）。
 4. Runtime 选择 Node。
-5. Build Command 使用 `npm ci`。
+5. Build Command 使用 `npm ci --omit=dev`（Blueprint 已配置）。
 6. Start Command 使用 `npm start`。
 7. Instance Type 选择当前可用的 Free 类型。
 8. 添加环境变量：
@@ -123,7 +119,7 @@ Gitee Pages 的可用范围、实名认证、审核、自动部署与自定义�
    | `NODE_ENV` | `production` | 生产模式 |
    | `ALLOWED_ORIGINS` | `https://<account>.github.io` | 多个源的格式由 Plan 2 实现确定 |
 
-9. 健康检查指向实际 `/health`。
+9. 健康检查指向 `/health`（Blueprint 已配置）。
 10. 部署后复制 `https://<service>.onrender.com`，写入前端公开配置并重新发布 Pages。
 
 Render 当前免费服务行为以 [Render 官方免费实例说明](https://render.com/docs/free) 为准。
