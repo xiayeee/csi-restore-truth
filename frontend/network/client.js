@@ -10,7 +10,7 @@ async function request(path, options = {}) {
   return data;
 }
 
-export function createNetwork(onSnapshot, onConnection) {
+export function createNetwork(onSnapshot, onConnection, onClosed) {
   let socket;
   return {
     createRoom: (nickname) => request('/api/rooms', { method: 'POST', body: JSON.stringify({ nickname }) }),
@@ -27,6 +27,7 @@ export function createNetwork(onSnapshot, onConnection) {
       socket.on('disconnect', () => onConnection('disconnected'));
       socket.on('connect_error', (error) => onConnection('error', error.message));
       socket.on('room:snapshot', onSnapshot);
+      socket.on('room:closed', onClosed);
     },
     emit(event, payload = {}) {
       return new Promise((resolve, reject) => {
@@ -36,4 +37,3 @@ export function createNetwork(onSnapshot, onConnection) {
     },
   };
 }
-

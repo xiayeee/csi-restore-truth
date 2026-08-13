@@ -7,7 +7,7 @@ function createStartedRoom(count = 6) {
   const created = service.createRoom('房主');
   for (let i = 2; i <= count; i += 1) service.joinRoom(created.room.code, `玩家${i}`);
   service.startGame(created.room.code, created.player.id);
-  return { service, room: created.room };
+  return { service, room: created.room, host: created.player };
 }
 
 test('4–5人没有帮凶，6–10人有一个帮凶', () => {
@@ -19,46 +19,60 @@ test('4–5人没有帮凶，6–10人有一个帮凶', () => {
   assert.equal(six.filter((role) => role === 'killer').length, 1);
 });
 
-test('答案只对目击者和帮凶可见', () => {
+test('每个玩家只收到自己的身份与手牌', () => {
   const { service, room } = createStartedRoom(6);
-  const killer = room.players.find((player) => player.role === 'killer');
-  service.selectAnswer(room.code, killer.id, killer.hand.methods[0].id, killer.hand.clues[0].id);
-  for (const player of room.players) {
-    const view = service.publicView(room, player.id);
-    assert.equal(Boolean(view.answer), ['witness', 'accomplice'].includes(player.role));
+  for (const viewer of room.players) {
+    const view = service.publicView(room, viewer.id);
+    const self = view.players.find((player) => player.id === viewer.id);
+    assert.equal(self.role, viewer.role);
+    for (const other of view.players.filter((player) => player.id !== viewer.id)) {
+      assert.equal(other.role, undefined);
+      assert.equal(other.hand, undefined);
+    }
+    if (viewer.role === 'witness') assert.deepEqual(self.hand, { methods: [], clues: [] });
+    else {
+      assert.equal(self.hand.methods.length, 4);
+      assert.equal(self.hand.clues.length, 4);
+    }
   }
 });
 
-test('翻牌不可逆且其他玩家只能看到已翻开的卡', () => {
-  const { service, room } = createStartedRoom(4);
-  const owner = room.players.find((player) => player.role !== 'witness');
-  const viewer = room.players.find((player) => player.id !== owner.id);
-  const card = owner.hand.methods[0];
-  assert.equal(service.publicView(room, viewer.id).players.find((player) => player.id === owner.id).hand.methods[0].name, undefined);
-  service.revealCard(room.code, owner.id, card.id);
-  assert.equal(service.publicView(room, viewer.id).players.find((player) => player.id === owner.id).hand.methods[0].name, card.name);
-  service.revealCard(room.code, owner.id, card.id);
-  assert.equal(card.revealed, true);
+test('帮凶只知道真凶身份，不收到案件组合', () => {
+  const { service, room } = createStartedRoom(6);
+  const accomplice = room.players.find((player) => player.role === 'accomplice');
+  const killer = room.players.find((player) => player.role === 'killer');
+  const view = service.publicView(room, accomplice.id);
+  assert.equal(view.knownKillerId, killer.id);
+  assert.equal('answer' in view, false);
 });
 
-test('每张证据最多一个标志物，替换后自动收回', () => {
+test('服务器不保存本机翻牌、答案、证据、效果牌或标志物状态', () => {
   const { service, room } = createStartedRoom(4);
-  const witness = room.players.find((player) => player.role === 'witness');
-  const scene = room.publicEvidence.find((card) => card.type === 'scene');
-  service.placeMarker(room.code, witness.id, 1, scene.id, 0.2, 0.8);
-  assert.throws(() => service.placeMarker(room.code, witness.id, 2, scene.id, 0.4, 0.5), /最多放置一个/);
-  service.replaceEvidence(room.code, witness.id, 'scene', scene.id);
-  assert.equal(room.markers[1], null);
+  const view = service.publicView(room, room.players[0].id);
+  for (const key of ['answer', 'answerSelected', 'publicEvidence', 'eventDeckCount', 'drawnEvents', 'markers']) {
+    assert.equal(key in view, false);
+    assert.equal(key in room, false);
+  }
 });
 
-test('事件随机抽取后不放回并可缩小', () => {
-  const { service, room } = createStartedRoom(4);
-  const witness = room.players.find((player) => player.role === 'witness');
-  const count = room.eventDeck.length;
-  service.drawEvent(room.code, witness.id);
-  assert.equal(room.eventDeck.length, count - 1);
-  assert.equal(room.drawnEvents.length, 1);
-  service.toggleEvent(room.code, witness.id, room.drawnEvents[0].id, true);
-  assert.equal(room.drawnEvents[0].collapsed, true);
+test('只有房主能结束本局，结束后保留房间与玩家并清空身份手牌', () => {
+  const { service, room, host } = createStartedRoom(4);
+  const other = room.players.find((player) => player.id !== host.id);
+  assert.throws(() => service.endGame(room.code, other.id), /只有房主/);
+  service.endGame(room.code, host.id);
+  assert.equal(room.status, 'lobby');
+  assert.equal(room.players.length, 4);
+  room.players.forEach((player) => {
+    assert.equal(player.role, null);
+    assert.deepEqual(player.hand, { methods: [], clues: [] });
+  });
+});
+
+test('只有房主能解散房间', () => {
+  const { service, room, host } = createStartedRoom(4);
+  const other = room.players.find((player) => player.id !== host.id);
+  assert.throws(() => service.dissolveRoom(room.code, other.id), /只有房主/);
+  service.dissolveRoom(room.code, host.id);
+  assert.equal(service.rooms.has(room.code), false);
 });
 

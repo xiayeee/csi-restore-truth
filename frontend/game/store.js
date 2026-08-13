@@ -7,6 +7,7 @@ const state = {
   error: '',
   roleVisible: false,
   rulesVisible: false,
+  localGame: null,
 };
 
 export function getState() { return state; }
@@ -16,5 +17,8 @@ export function saveSession(session) {
   localStorage.setItem('csi-session', JSON.stringify(session));
   update({ session });
 }
+export function clearSession() {
+  localStorage.removeItem('csi-session');
+  update({ session: null, room: null, localGame: null, screen: 'home', roleVisible: false });
+}
 export function clearError() { update({ error: '' }); }
-

@@ -35,14 +35,14 @@ function registerSocketServer(io, roomService) {
     }));
 
     action('game:start', (roomCode, playerId) => roomService.startGame(roomCode, playerId));
-    action('role:viewed', (roomCode, playerId, payload) => roomService.markRoleViewed(roomCode, playerId, payload.viewed));
-    action('answer:select', (roomCode, playerId, payload) => roomService.selectAnswer(roomCode, playerId, payload.methodId, payload.clueId));
-    action('card:reveal', (roomCode, playerId, payload) => roomService.revealCard(roomCode, playerId, payload.cardId));
-    action('marker:place', (roomCode, playerId, payload) => roomService.placeMarker(roomCode, playerId, payload.marker, payload.evidenceId, payload.x, payload.y));
-    action('marker:recall', (roomCode, playerId) => roomService.recallMarkers(roomCode, playerId));
-    action('evidence:replace', (roomCode, playerId, payload) => roomService.replaceEvidence(roomCode, playerId, payload.type, payload.currentId, payload.replacementId));
-    action('event:draw', (roomCode, playerId) => roomService.drawEvent(roomCode, playerId));
-    action('event:toggle', (roomCode, playerId, payload) => roomService.toggleEvent(roomCode, playerId, payload.eventId, payload.collapsed));
+    action('game:end', (roomCode, playerId) => roomService.endGame(roomCode, playerId));
+    socket.on('room:dissolve', guarded(socket, () => {
+      const roomCode = socket.data.roomCode;
+      const playerId = socket.data.playerId;
+      roomService.dissolveRoom(roomCode, playerId);
+      io.to(String(roomCode)).emit('room:closed', { message: '房主已解散房间' });
+      io.in(String(roomCode)).socketsLeave(String(roomCode));
+    }));
 
     socket.on('disconnect', () => {
       if (!socket.data.roomCode || !socket.data.playerId) return;
