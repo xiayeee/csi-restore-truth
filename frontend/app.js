@@ -8,8 +8,10 @@ import { createRenderer } from './ui/render.js';
 const network = createNetwork(
   (room) => {
     if (room.status === 'lobby') clearRoomLocal(room.code);
-    const screen = getState().screen === 'waiting' && room.status === 'playing' ? 'waiting' : 'room';
-    update({ room, localGame: loadLocalGame(room, getState().session.playerId), screen, error: '', roleVisible: false, uiModal: null });
+    const current = getState();
+    const screen = current.screen === 'waiting' && room.status === 'playing' ? 'waiting' : 'room';
+    const roleVisible = room.status === 'playing' ? current.roleVisible : false;
+    update({ room, localGame: loadLocalGame(room, current.session.playerId), screen, error: '', roleVisible, uiModal: null });
   },
   (connection, error = '') => update({ connection, error }),
   ({ message }) => {
