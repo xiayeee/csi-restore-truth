@@ -67,9 +67,11 @@ export function createActions(network) {
         if (markers[number]?.evidenceId === evidenceId) markers[number] = null;
       });
       markers[marker] = { evidenceId, optionIndex: Number(optionIndex) };
+      local.witness.selectedMarker = null;
     }),
-    recallMarker: (marker) => updateLocal((local) => { local.witness.markers[marker] = null; }),
-    recallMarkers: () => updateLocal((local) => { Object.keys(local.witness.markers).forEach((key) => { local.witness.markers[key] = null; }); }),
+    selectMarker: (marker) => updateLocal((local) => { local.witness.selectedMarker = local.witness.selectedMarker === marker ? null : marker; }),
+    recallMarker: (marker) => updateLocal((local) => { local.witness.markers[marker] = null; if (local.witness.selectedMarker === marker) local.witness.selectedMarker = null; }),
+    recallMarkers: () => updateLocal((local) => { Object.keys(local.witness.markers).forEach((key) => { local.witness.markers[key] = null; }); local.witness.selectedMarker = null; }),
     openReplacement: (type, currentId) => update({ uiModal: { type: 'replacement', cardType: type, currentId } }),
     drawScene: () => updateLocal((local) => {
       const card = local.witness.sceneDeck.shift();
@@ -79,12 +81,15 @@ export function createActions(network) {
       updateLocal((local) => replaceWitnessEvidence(local, type, currentId, replacementId));
       update({ uiModal: null });
     },
-    drawEvent: () => updateLocal((local) => {
+    drawEvent: () => {
+      let drawnId = null;
+      updateLocal((local) => {
       const card = local.witness.eventDeck.shift();
-      if (card) local.witness.drawnEvents.push({ ...card, revealed: false, collapsed: false });
-    }),
-    revealEvent: (eventId) => updateLocal((local) => { const event = local.witness.drawnEvents.find((item) => item.id === eventId); if (event) event.revealed = true; }),
-    toggleEvent: (eventId, collapsed) => updateLocal((local) => { const event = local.witness.drawnEvents.find((item) => item.id === eventId); if (event) event.collapsed = collapsed; }),
+        if (card) { drawnId = card.id; local.witness.drawnEvents.push({ ...card, revealed: true, collapsed: true }); }
+      });
+      if (drawnId) update({ uiModal: { type: 'event-detail', eventId: drawnId } });
+    },
+    openEvent: (eventId) => update({ uiModal: { type: 'event-detail', eventId } }),
     openCardDetail: (cardId) => update({ uiModal: { type: 'card-detail', cardId } }),
     closeModal: () => update({ uiModal: null }),
     returnToWaiting: () => update({ screen: 'waiting', uiModal: null }),

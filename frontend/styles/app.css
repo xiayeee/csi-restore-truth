@@ -153,6 +153,36 @@ body.preview-mode { padding-bottom: 58px; }
   .answer-chooser { min-height: 30px; padding-block: 3px; }.answer-chooser small { display: none; }
 }
 
+/* Witness readability and compact effect-card workflow. */
+.evidence-front { display: grid; grid-template-rows: auto minmax(0,1fr); }
+.evidence-front ol { min-height: 0; display: grid; grid-template-rows: repeat(6, minmax(0,1fr)); }
+.evidence-front li { height: auto; min-height: 0; }
+.event-label { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 6px; padding: 5px 7px; border: 1px solid #694a73; color: #d7bade; background: #2b1b30; text-align: left; cursor: pointer; }.event-label span { overflow: hidden; color: #a995ad; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.event-detail-card { position: relative; width: min(520px,92vw); max-height: 82vh; overflow-y: auto; padding: 34px; border: 2px solid #8d63a0; color: #ead8ed; background: linear-gradient(145deg,#4b2855,#201425); box-shadow: 0 24px 70px rgba(0,0,0,.7); }.event-detail-card .icon-only { position: absolute; top: 10px; right: 10px; }.event-detail-card > span { color: #b893c2; font-size: 11px; letter-spacing: .24em; }.event-detail-card h2 { margin: 12px 0 18px; color: #f0d6f4; font: 800 clamp(26px,6vw,42px) var(--font-display); }.event-detail-card p { margin: 0; font-size: clamp(18px,4.5vw,25px); line-height: 1.8; }.event-detail-card small { display: block; margin-top: 22px; color: #a58da9; text-align: center; }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .landscape-stage .app-header { min-height: 38px; grid-template-columns: auto auto 1fr; gap: 7px; padding: 3px 8px; }
+  .landscape-stage .brand { gap: 4px; }.landscape-stage .brand strong { font-size: 14px; }.landscape-stage .brand strong span { font-size: 1em; }
+  .landscape-stage .room-chip { justify-self: start; gap: 3px; padding: 2px 4px 2px 7px; }.landscape-stage .room-chip b { font-size: 13px; }.landscape-stage .room-chip .icon-only { width: 24px; height: 24px; }
+  .landscape-stage .header-actions { gap: 4px; }.landscape-stage .utility-btn { width: 30px; min-height: 30px; padding: 3px; }
+  .landscape-stage .game-board { min-width: 0; min-height: calc(100vw - 66px); height: calc(100vw - 66px); }
+  .landscape-stage .game-footer { min-width: 0; min-height: 28px; padding-block: 2px; }
+  .landscape-stage .witness-board { grid-template-columns: minmax(0,1fr) 145px; grid-template-rows: minmax(0,1fr) auto; grid-template-areas: "evidence rail" "leave rail"; gap: 5px; overflow: hidden; }
+  .landscape-stage .witness-board .board-title { display: none; }
+  .landscape-stage .evidence-grid { height: 100%; min-height: 0; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(0,1fr)); gap: 4px; }
+  .landscape-stage .evidence-card { min-height: 0; }.landscape-stage .evidence-front { padding: 4px 7px; }.landscape-stage .evidence-front header { min-height: 22px; gap: 4px; }.landscape-stage .evidence-front h2 { font-size: 13px; }.landscape-stage .evidence-front li { grid-template-columns: 1fr 18px; font-size: 9px; }.landscape-stage .drop-slot { width: 16px; height: 16px; }
+  .landscape-stage .witness-rail { grid-template-rows: auto minmax(0,1fr); gap: 4px; }.landscape-stage .event-panel, .landscape-stage .marker-tray { padding: 5px; }.landscape-stage .event-panel > header, .landscape-stage .marker-tray > header { margin-bottom: 3px; }
+  .landscape-stage .event-panel { display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; gap: 3px 5px; }.landscape-stage .event-panel > header { grid-column: 1 / -1; }.landscape-stage .event-deck { width: 44px; height: 42px; aspect-ratio: auto; gap: 1px; margin: 0; box-shadow: 2px 2px 0 #211422; }.landscape-stage .event-deck b { font-size: 10px; }.landscape-stage .event-deck span { font-size: 7px; }.landscape-stage .event-history { max-height: 45px; margin: 0; }.landscape-stage .event-label { padding: 3px 4px; font-size: 8px; }
+  .landscape-stage .markers { min-height: 0; grid-template-columns: repeat(3,1fr); gap: 4px; }.landscape-stage .marker-token { width: 31px; height: 31px; font-size: 14px; }.landscape-stage .marker-tray p { margin-top: 3px; }
+}
+
+@media (max-height: 600px) and (orientation: landscape) {
+  .app-header { min-height: 38px; grid-template-columns: auto auto 1fr; gap: 7px; padding: 3px 8px; }.brand { gap: 4px; }.brand strong { font-size: 14px; }.brand strong span { font-size: 1em; }.room-chip { justify-self: start; gap: 3px; padding: 2px 4px 2px 7px; }.room-chip b { font-size: 13px; }.room-chip .icon-only { width: 24px; height: 24px; }.utility-btn { width: 30px; min-height: 30px; padding: 3px; }
+  .witness-board { min-height: calc(100vh - 66px); height: calc(100vh - 66px); grid-template-columns: minmax(0,1fr) 145px; grid-template-rows: minmax(0,1fr) auto; grid-template-areas: "evidence rail" "leave rail"; gap: 5px; overflow: hidden; }.witness-board .board-title { display: none; }
+  .evidence-grid { height: 100%; min-height: 0; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(0,1fr)); gap: 4px; }.evidence-front { padding: 4px 7px; }.evidence-front header { min-height: 22px; }.evidence-front h2 { font-size: 13px; }.evidence-front li { grid-template-columns: 1fr 18px; font-size: 9px; }.drop-slot { width: 16px; height: 16px; }
+  .witness-rail { grid-template-rows: auto minmax(0,1fr); gap: 4px; }.event-panel, .marker-tray { padding: 5px; }.event-panel { display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; gap: 3px 5px; }.event-panel > header { grid-column: 1 / -1; margin-bottom: 2px; }.event-deck { width: 44px; height: 42px; aspect-ratio: auto; gap: 1px; margin: 0; }.event-deck b { font-size: 10px; }.event-deck span { font-size: 7px; }.event-history { max-height: 45px; margin: 0; }.markers { min-height: 0; }.marker-token { width: 31px; height: 31px; font-size: 14px; }
+}
+
 @media (max-width: 760px) and (orientation: portrait) {
   body:has(.landscape-stage) { overflow: hidden; }
   .landscape-stage { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; overflow: auto; transform: rotate(90deg) translateY(-100%); transform-origin: top left; background: var(--charcoal); }

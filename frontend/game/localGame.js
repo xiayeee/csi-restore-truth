@@ -67,6 +67,7 @@ function freshLocal(room, me) {
       evidence,
       revealedEvidenceIds: [],
       markers: Object.fromEntries([1, 2, 3, 4, 5, 6].map((number) => [number, null])),
+      selectedMarker: null,
       eventDeck: shuffle(eventPool),
       drawnEvents: [],
       sceneDeck: shuffle(scenePool.filter((card) => !evidence.some((active) => active.id === card.id))),
@@ -83,6 +84,7 @@ export function loadLocalGame(room, playerId) {
   const local = saved?.gameId === room.gameId ? saved : freshLocal(room, me);
   if (!local.answerDraft) local.answerDraft = { methodId: null, clueId: null };
   if (local.witness && !Array.isArray(local.witness.revealedEvidenceIds)) local.witness.revealedEvidenceIds = [];
+  if (local.witness && !('selectedMarker' in local.witness)) local.witness.selectedMarker = null;
   if (local.witness) local.witness.drawnEvents = local.witness.drawnEvents.map((event) => ({ revealed: true, collapsed: false, ...event }));
   if (local.witness && !Array.isArray(local.witness.drawnScenes)) local.witness.drawnScenes = [];
   if (local.witness && !Array.isArray(local.witness.sceneDeck)) {

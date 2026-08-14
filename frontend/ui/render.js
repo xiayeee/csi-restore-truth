@@ -149,7 +149,7 @@ function evidenceCard(card, witness) {
   const typeName = card.type === 'cause' ? '死亡原因' : card.type === 'location' ? '案发地点' : '场景牌';
   const options = card.options.map((option, index) => {
     const placed = markerForSlot(witness.markers, card.id, index);
-    return `<li><span>${index + 1}. ${esc(option)}</span><span class="drop-slot ${placed ? 'occupied' : ''}" data-evidence="${card.id}" data-option="${index}">${placed ? `<button class="marker-token mini" draggable="true" data-placed-marker="${placed[0]}">${placed[0]}</button>` : ''}</span></li>`;
+    return `<li><span>${index + 1}. ${esc(option)}</span><span class="drop-slot ${placed ? 'occupied' : ''}" data-evidence="${card.id}" data-option="${index}">${placed ? `<button class="marker-token mini ${witness.selectedMarker === placed[0] ? 'selected' : ''}" draggable="true" data-placed-marker="${placed[0]}">${placed[0]}</button>` : ''}</span></li>`;
   }).join('');
   return `<article class="evidence-card type-${card.type} ${revealed ? 'revealed' : ''}">
     <div class="evidence-card-inner"><button class="evidence-back" data-reveal-evidence="${card.id}"><span>${typeName}</span><b>${card.type === 'scene' ? '场景牌' : typeName}</b><small>点击翻开</small></button>
@@ -160,8 +160,14 @@ function evidenceCard(card, witness) {
 function eventPanel(witness) {
   return `<section class="event-panel"><header><h2>效果牌</h2><span>剩余 ${witness.eventDeck.length}</span></header>
     <button class="event-deck" id="draw-event" ${witness.eventDeck.length === 0 ? 'disabled' : ''}><b>效果牌</b><span>${witness.eventDeck.length ? '点击抽取' : '牌库已空'}</span></button>
-    <div class="event-history">${witness.drawnEvents.map((event) => event.revealed ? `<article class="event-item ${event.collapsed ? 'collapsed' : ''}"><button data-event="${event.id}" data-collapsed="${event.collapsed}"><b>${esc(event.name)}</b><span>${event.collapsed ? '展开' : '缩小'}</span></button>${event.collapsed ? '' : `<p>${esc(event.description)}</p>`}</article>` : `<button class="event-card-back" data-reveal-event="${event.id}"><b>效果牌</b><span>点击翻开</span></button>`).join('')}</div>
+    <div class="event-history">${witness.drawnEvents.map((event, index) => `<button class="event-label" data-open-event="${event.id}"><b>效果${index + 1}</b><span>${esc(event.name)}</span></button>`).join('')}</div>
   </section>`;
+}
+
+function eventDetailModal(state) {
+  const event = state.localGame?.witness?.drawnEvents.find((item) => item.id === state.uiModal.eventId);
+  if (!event) return '';
+  return `<div class="modal event-detail-modal" data-close-event role="dialog" aria-modal="true" aria-label="效果牌内容"><article class="event-detail-card"><button class="icon-only" data-close-modal aria-label="关闭">${icon('close')}</button><span>效果牌</span><h2>${esc(event.name)}</h2><p>${esc(event.description)}</p><small>点击遮罩或关闭按钮返回工作台</small></article></div>`;
 }
 
 function witnessPanel(local) {
@@ -169,7 +175,7 @@ function witnessPanel(local) {
   return `<main class="game-board witness-board">
     <section class="board-title"><div><p>WITNESS WORKBENCH</p><h1>目击者工作台</h1></div><span>${icon('eye')} 本机操作，请直接展示屏幕</span></section>
     <section class="evidence-grid">${witness.evidence.map((card) => evidenceCard(card, witness)).join('')}</section>
-    <aside class="witness-rail">${eventPanel(witness)}<section class="marker-tray" id="unused-zone"><header><h2>未使用放置物</h2><button id="recall-markers">全部收回</button></header><div class="markers">${Object.entries(witness.markers).filter(([, position]) => !position).map(([number]) => `<button class="marker-token" draggable="true" data-marker="${number}">${number}</button>`).join('')}</div><p>${witness.revealedEvidenceIds.length ? '拖拽数字至已翻开卡牌的虚线点位' : '翻开卡牌后可放置'}</p></section></aside>
+    <aside class="witness-rail">${eventPanel(witness)}<section class="marker-tray" id="unused-zone"><header><h2>未使用放置物</h2><button id="recall-markers">全部收回</button></header><div class="markers">${Object.entries(witness.markers).filter(([, position]) => !position).map(([number]) => `<button class="marker-token ${witness.selectedMarker === number ? 'selected' : ''}" draggable="true" data-marker="${number}">${number}</button>`).join('')}</div><p>${witness.revealedEvidenceIds.length ? '先选择数字，再点击卡牌上的圆形放置区' : '翻开卡牌后可放置'}</p></section></aside>
     <button class="btn btn-secondary leave-game" id="return-waiting">${icon('back')} 返回等待房</button>
   </main>`;
 }
@@ -222,7 +228,7 @@ function roomView(state) {
   }
   const me = room.players.find((player) => player.id === state.session.playerId);
   if (!me) return '<main class="loading-screen"><p>当前玩家席位不存在</p></main>';
-  return `${room.status === 'lobby' ? lobby(room, me, state) : state.screen === 'waiting' ? gameWaiting(room, me, state) : game(room, me, state)}${state.roleVisible ? roleModal(me, room, state.localGame) : ''}${state.uiModal?.type === 'replacement' ? replacementModal(state) : ''}${state.uiModal?.type === 'card-detail' ? cardDetailModal(me, state) : ''}`;
+  return `${room.status === 'lobby' ? lobby(room, me, state) : state.screen === 'waiting' ? gameWaiting(room, me, state) : game(room, me, state)}${state.roleVisible ? roleModal(me, room, state.localGame) : ''}${state.uiModal?.type === 'replacement' ? replacementModal(state) : ''}${state.uiModal?.type === 'card-detail' ? cardDetailModal(me, state) : ''}${state.uiModal?.type === 'event-detail' ? eventDetailModal(state) : ''}`;
 }
 
 function previewSwitcher(state) {
@@ -269,12 +275,12 @@ function bind(root, actions, state) {
   root.querySelectorAll('[data-confirm-replace]').forEach((element) => element.addEventListener('click', () => actions.replaceEvidence(element.dataset.type, element.dataset.current, element.dataset.confirmReplace)));
   root.querySelector('#draw-scene')?.addEventListener('click', actions.drawScene);
   root.querySelector('#draw-event')?.addEventListener('click', actions.drawEvent);
-  root.querySelectorAll('[data-reveal-event]').forEach((element) => element.addEventListener('click', () => actions.revealEvent(element.dataset.revealEvent)));
-  root.querySelectorAll('[data-event]').forEach((element) => element.addEventListener('click', () => actions.toggleEvent(element.dataset.event, element.dataset.collapsed !== 'true')));
+  root.querySelectorAll('[data-open-event]').forEach((element) => element.addEventListener('click', () => actions.openEvent(element.dataset.openEvent)));
+  root.querySelector('[data-close-event]')?.addEventListener('click', (event) => { if (event.target === event.currentTarget) actions.closeModal(); });
   root.querySelector('#recall-markers')?.addEventListener('click', actions.recallMarkers);
   root.querySelectorAll('[data-marker],[data-placed-marker]').forEach((element) => {
     element.addEventListener('dragstart', (event) => event.dataTransfer.setData('text/marker', element.dataset.marker || element.dataset.placedMarker));
-    element.addEventListener('click', () => root.querySelectorAll('.marker-token').forEach((token) => token.classList.toggle('selected', token === element)));
+    element.addEventListener('click', (event) => { event.stopPropagation(); actions.selectMarker(element.dataset.marker || element.dataset.placedMarker); });
     element.addEventListener('pointerdown', (event) => {
       if (event.pointerType === 'mouse') return;
       const marker = element.dataset.marker || element.dataset.placedMarker;
@@ -296,7 +302,7 @@ function bind(root, actions, state) {
   root.querySelectorAll('.drop-slot').forEach((element) => {
     element.addEventListener('dragover', (event) => event.preventDefault());
     element.addEventListener('drop', (event) => { event.preventDefault(); actions.placeMarker(event.dataTransfer.getData('text/marker'), element.dataset.evidence, element.dataset.option); });
-    element.addEventListener('click', () => { const selected = root.querySelector('.marker-token.selected'); if (selected) actions.placeMarker(selected.dataset.marker || selected.dataset.placedMarker, element.dataset.evidence, element.dataset.option); });
+    element.addEventListener('click', () => { const marker = state.localGame?.witness?.selectedMarker; if (marker) actions.placeMarker(marker, element.dataset.evidence, element.dataset.option); });
   });
   root.querySelector('#unused-zone')?.addEventListener('dragover', (event) => event.preventDefault());
   root.querySelector('#unused-zone')?.addEventListener('drop', (event) => { event.preventDefault(); actions.recallMarker(event.dataTransfer.getData('text/marker')); });
