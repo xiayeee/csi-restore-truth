@@ -183,6 +183,39 @@ body.preview-mode { padding-bottom: 58px; }
   .witness-rail { grid-template-rows: auto minmax(0,1fr); gap: 4px; }.event-panel, .marker-tray { padding: 5px; }.event-panel { display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; gap: 3px 5px; }.event-panel > header { grid-column: 1 / -1; margin-bottom: 2px; }.event-deck { width: 44px; height: 42px; aspect-ratio: auto; gap: 1px; margin: 0; }.event-deck b { font-size: 10px; }.event-deck span { font-size: 7px; }.event-history { max-height: 45px; margin: 0; }.markers { min-height: 0; }.marker-token { width: 31px; height: 31px; font-size: 14px; }
 }
 
+/* Final phone-fit pass: use the full tabletop and make each option a touch target. */
+.game-footer-actions { display: flex; align-items: center; gap: 7px; }.game-footer-actions .host-controls { margin: 0; }.game-footer-actions .btn { min-height: 32px; padding: 4px 10px; font-size: 11px; }
+.suspect-board { grid-template-areas: "title" "clue" "method"; }.suspect-board:has(.answer-chooser) { grid-template-areas: "title" "answer" "clue" "method"; }
+.evidence-option { position: relative; cursor: default; touch-action: manipulation; }.evidence-option.placement-ready { cursor: pointer; background: rgba(231,191,98,.08); }.evidence-option.placement-ready:hover, .evidence-option.placement-ready:active { background: rgba(231,191,98,.22); }.evidence-option.placement-ready::before { content: ""; position: absolute; inset: 0; border: 1px solid rgba(231,191,98,.18); pointer-events: none; }
+
+@media (max-width: 480px) and (orientation: portrait) {
+  html, body, #app { width: 100%; min-width: 0; min-height: 100%; overflow-x: hidden; }
+  .portrait-shell { width: 100%; min-height: 100svh; padding: max(18px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom)); overflow: visible; }
+  .cover-screen { overflow-y: auto; }.case-folder { max-width: calc(100vw - 32px); }.case-stack { max-height: 72svh; }
+  .lobby-screen { padding-top: 20px; }.lobby-title { margin-bottom: 15px; }.player-dossier li { min-height: 52px; gap: 7px; }.host-controls { flex-wrap: wrap; }.host-controls .btn { min-width: 120px; }
+  .identity-stage { min-height: calc(100svh - 54px); padding: 20px 14px max(28px,env(safe-area-inset-bottom)); overflow-y: auto; }.identity-card { max-height: 62svh; width: min(290px,76vw); }.identity-modal { padding: 12px 10px max(20px,env(safe-area-inset-bottom)); }
+  .rules-book, .replace-modal { max-height: 90svh; }.rules-content { max-height: calc(90svh - 72px); }
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .landscape-stage .game-board { min-height: calc(100vw - 66px); height: calc(100vw - 66px); }
+  .landscape-stage .witness-board { grid-template-rows: minmax(0,1fr); grid-template-areas: "evidence rail"; padding-bottom: 3px; }
+  .landscape-stage .evidence-grid { align-self: stretch; }
+  .landscape-stage .evidence-front li { min-height: 22px; grid-template-columns: 1fr 26px; padding-left: 3px; font-size: 10px; }.landscape-stage .drop-slot { width: 24px; height: 24px; }
+  .landscape-stage .marker-token.mini { width: 23px; height: 23px; }
+  .landscape-stage .game-footer { min-height: 28px; padding: 2px 8px; }.landscape-stage .game-footer > span { display: none; }.landscape-stage .game-footer-actions { width: 100%; justify-content: flex-end; }.landscape-stage .game-footer-actions .btn { min-height: 25px; padding: 2px 7px; font-size: 9px; }.landscape-stage .host-controls.compact { gap: 5px; }
+  .landscape-stage .suspect-board { grid-template-rows: minmax(0,1fr) minmax(0,1fr); grid-template-areas: "clue" "method"; }.landscape-stage .suspect-board:has(.answer-chooser) { grid-template-rows: auto minmax(0,1fr) minmax(0,1fr); grid-template-areas: "answer" "clue" "method"; }
+  .event-detail-modal { top: 0; left: 0; width: 100vh; height: 100vw; padding: 12px; transform: rotate(90deg) translateY(-100%); transform-origin: top left; }
+  .event-detail-card { width: min(650px,92%); max-height: 88%; padding: 25px 30px; }.event-detail-card h2 { margin: 7px 0 10px; font-size: clamp(22px,4vh,34px); }.event-detail-card p { font-size: clamp(15px,2.6vh,22px); line-height: 1.65; }
+}
+
+@media (max-height: 600px) and (orientation: landscape) {
+  .witness-board { grid-template-rows: minmax(0,1fr); grid-template-areas: "evidence rail"; padding-bottom: 3px; }
+  .evidence-front li { min-height: 22px; grid-template-columns: 1fr 26px; padding-left: 3px; font-size: 10px; }.drop-slot { width: 24px; height: 24px; }.marker-token.mini { width: 23px; height: 23px; }
+  .game-footer { min-height: 28px; padding: 2px 8px; }.game-footer > span { display: none; }.game-footer-actions { width: 100%; justify-content: flex-end; }.game-footer-actions .btn { min-height: 25px; padding: 2px 7px; font-size: 9px; }
+  .suspect-board { grid-template-rows: minmax(0,1fr) minmax(0,1fr); grid-template-areas: "clue" "method"; }.suspect-board:has(.answer-chooser) { grid-template-rows: auto minmax(0,1fr) minmax(0,1fr); grid-template-areas: "answer" "clue" "method"; }
+}
+
 @media (max-width: 760px) and (orientation: portrait) {
   body:has(.landscape-stage) { overflow: hidden; }
   .landscape-stage { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; overflow: auto; transform: rotate(90deg) translateY(-100%); transform-origin: top left; background: var(--charcoal); }

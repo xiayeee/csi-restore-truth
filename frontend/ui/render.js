@@ -136,7 +136,6 @@ function handPanel(me, local) {
     ${answerChooser}
     <section class="hand-section clue-hand"><header><h2>线索牌</h2><span>4 张</span></header><div class="hand-grid">${me.hand.clues.map((item) => handCard(item, 'clue', revealed.has(item.id), { ...selection, selectedId: draft.clueId })).join('')}</div></section>
     <section class="hand-section method-hand"><header><h2>手段牌</h2><span>4 张</span></header><div class="hand-grid">${me.hand.methods.map((item) => handCard(item, 'method', revealed.has(item.id), { ...selection, selectedId: draft.methodId })).join('')}</div></section>
-    <button class="btn btn-secondary leave-game" id="return-waiting">${icon('back')} 返回等待房</button>
   </main>`;
 }
 
@@ -149,7 +148,7 @@ function evidenceCard(card, witness) {
   const typeName = card.type === 'cause' ? '死亡原因' : card.type === 'location' ? '案发地点' : '场景牌';
   const options = card.options.map((option, index) => {
     const placed = markerForSlot(witness.markers, card.id, index);
-    return `<li><span>${index + 1}. ${esc(option)}</span><span class="drop-slot ${placed ? 'occupied' : ''}" data-evidence="${card.id}" data-option="${index}">${placed ? `<button class="marker-token mini ${witness.selectedMarker === placed[0] ? 'selected' : ''}" draggable="true" data-placed-marker="${placed[0]}">${placed[0]}</button>` : ''}</span></li>`;
+    return `<li class="evidence-option ${witness.selectedMarker ? 'placement-ready' : ''}" data-place-evidence="${card.id}" data-place-option="${index}"><span>${index + 1}. ${esc(option)}</span><span class="drop-slot ${placed ? 'occupied' : ''}" data-evidence="${card.id}" data-option="${index}">${placed ? `<button class="marker-token mini ${witness.selectedMarker === placed[0] ? 'selected' : ''}" draggable="true" data-placed-marker="${placed[0]}">${placed[0]}</button>` : ''}</span></li>`;
   }).join('');
   return `<article class="evidence-card type-${card.type} ${revealed ? 'revealed' : ''}">
     <div class="evidence-card-inner"><button class="evidence-back" data-reveal-evidence="${card.id}"><span>${typeName}</span><b>${card.type === 'scene' ? '场景牌' : typeName}</b><small>点击翻开</small></button>
@@ -176,13 +175,12 @@ function witnessPanel(local) {
     <section class="board-title"><div><p>WITNESS WORKBENCH</p><h1>目击者工作台</h1></div><span>${icon('eye')} 本机操作，请直接展示屏幕</span></section>
     <section class="evidence-grid">${witness.evidence.map((card) => evidenceCard(card, witness)).join('')}</section>
     <aside class="witness-rail">${eventPanel(witness)}<section class="marker-tray" id="unused-zone"><header><h2>未使用放置物</h2><button id="recall-markers">全部收回</button></header><div class="markers">${Object.entries(witness.markers).filter(([, position]) => !position).map(([number]) => `<button class="marker-token ${witness.selectedMarker === number ? 'selected' : ''}" draggable="true" data-marker="${number}">${number}</button>`).join('')}</div><p>${witness.revealedEvidenceIds.length ? '先选择数字，再点击卡牌上的圆形放置区' : '翻开卡牌后可放置'}</p></section></aside>
-    <button class="btn btn-secondary leave-game" id="return-waiting">${icon('back')} 返回等待房</button>
   </main>`;
 }
 
 function game(room, me, state) {
   if (!state.localGame?.roleHidden) return `${appHeader(room, state)}${lockedIdentity()}`;
-  return `<div class="landscape-stage">${appHeader(room, state, true)}${me.role === 'witness' ? witnessPanel(state.localGame) : handPanel(me, state.localGame)}<footer class="game-footer"><span>${esc(me.nickname)} · 第 ${room.gameId} 局</span>${hostControls(room, me, true)}</footer></div>`;
+  return `<div class="landscape-stage">${appHeader(room, state, true)}${me.role === 'witness' ? witnessPanel(state.localGame) : handPanel(me, state.localGame)}<footer class="game-footer"><span>${esc(me.nickname)} · 第 ${room.gameId} 局</span><div class="game-footer-actions"><button class="btn btn-secondary" id="return-waiting">${icon('back')} 返回等待房</button>${hostControls(room, me, true)}</div></footer></div>`;
 }
 
 function gameWaiting(room, me, state) {
@@ -302,8 +300,11 @@ function bind(root, actions, state) {
   root.querySelectorAll('.drop-slot').forEach((element) => {
     element.addEventListener('dragover', (event) => event.preventDefault());
     element.addEventListener('drop', (event) => { event.preventDefault(); actions.placeMarker(event.dataTransfer.getData('text/marker'), element.dataset.evidence, element.dataset.option); });
-    element.addEventListener('click', () => { const marker = state.localGame?.witness?.selectedMarker; if (marker) actions.placeMarker(marker, element.dataset.evidence, element.dataset.option); });
   });
+  root.querySelectorAll('[data-place-evidence]').forEach((element) => element.addEventListener('click', () => {
+    const marker = state.localGame?.witness?.selectedMarker;
+    if (marker) actions.placeMarker(marker, element.dataset.placeEvidence, element.dataset.placeOption);
+  }));
   root.querySelector('#unused-zone')?.addEventListener('dragover', (event) => event.preventDefault());
   root.querySelector('#unused-zone')?.addEventListener('drop', (event) => { event.preventDefault(); actions.recallMarker(event.dataTransfer.getData('text/marker')); });
   root.querySelectorAll('[data-close-modal]').forEach((element) => element.addEventListener('click', actions.closeModal));
