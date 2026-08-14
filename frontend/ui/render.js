@@ -93,24 +93,24 @@ function lockedIdentity() {
   </main>`;
 }
 
-function roleModal(me, room) {
+function roleModal(me, room, local) {
   const killerName = me.role === 'accomplice' ? room.players.find((player) => player.id === room.knownKillerId)?.nickname : '';
-  return `<div class="modal identity-modal" role="dialog" aria-modal="true" aria-label="私密身份">
-    <div class="identity-card is-front"><div class="identity-card-inner"><div class="identity-front role-${me.role}"><span>身份档案</span><h2>${roleNames[me.role] || '等待分配'}</h2><p>${roleCopy[me.role] || ''}</p>${killerName ? `<div class="secret-line">凶手是：<b>${esc(killerName)}</b></div>` : ''}</div></div></div>
+  return `<div class="modal identity-modal role-modal-${me.role}" role="dialog" aria-modal="true" aria-label="私密身份">
+    <div class="identity-card is-front"><div class="identity-card-inner"><div class="identity-front role-${me.role}"><span>身份档案</span><h2>${roleNames[me.role] || '等待分配'}</h2><p>${roleCopy[me.role] || ''}</p>${killerName ? `<div class="secret-line">凶手是：<b>${esc(killerName)}</b></div>` : ''}${killerIdentityAnswer(me, local)}</div></div></div>
     <p class="privacy-warning">${icon('eye')} 请勿让其他玩家看到</p>
     <button class="btn btn-primary" id="hide-role">隐藏身份并进入对局</button>
   </div>`;
 }
 
-function answerPanel(me, local) {
+function killerIdentityAnswer(me, local) {
   if (me.role !== 'killer') return '';
   const answer = local.selectedAnswer;
   if (answer) {
     const method = me.hand.methods.find((card) => card.id === answer.methodId)?.name;
     const clue = me.hand.clues.find((card) => card.id === answer.clueId)?.name;
-    return `<section class="answer-panel locked"><span>已锁定作案组合</span><b>${esc(method)} ＋ ${esc(clue)}</b><small>仅当前设备可见，请线下展示给目击者</small></section>`;
+    return `<section class="identity-answer locked"><span>已锁定作案组合</span><b>${esc(method)} ＋ ${esc(clue)}</b><small>仅在私密身份卡内显示</small></section>`;
   }
-  return `<form id="answer-form" class="answer-panel"><div><span>秘密选择作案组合</span><small>确认后不可修改，仅保存在本机</small></div><label>正确手段<select name="methodId">${me.hand.methods.map((card) => `<option value="${card.id}">${esc(card.name)}</option>`).join('')}</select></label><label>正确线索<select name="clueId">${me.hand.clues.map((card) => `<option value="${card.id}">${esc(card.name)}</option>`).join('')}</select><button class="btn btn-primary">锁定组合</button></form>`;
+  return `<form id="answer-form" class="identity-answer"><div><span>秘密选择作案组合</span><small>确认后不可修改，仅保存在本机</small></div><label>正确手段<select name="methodId">${me.hand.methods.map((card) => `<option value="${card.id}">${esc(card.name)}</option>`).join('')}</select></label><label>正确线索<select name="clueId">${me.hand.clues.map((card) => `<option value="${card.id}">${esc(card.name)}</option>`).join('')}</select><button class="btn btn-primary">锁定组合</button></form>`;
 }
 
 function handCard(item, type, revealed) {
@@ -124,7 +124,6 @@ function handPanel(me, local) {
   const revealed = new Set(local.revealedIds);
   return `<main class="game-board suspect-board">
     <section class="board-title"><div><p>PRIVATE EVIDENCE</p><h1>我的手牌</h1></div><span>${icon('eye')} 仅当前设备可见</span></section>
-    ${answerPanel(me, local)}
     <section class="hand-section clue-hand"><header><h2>线索牌</h2><span>4 张</span></header><div class="hand-grid">${me.hand.clues.map((item) => handCard(item, 'clue', revealed.has(item.id))).join('')}</div></section>
     <section class="hand-section method-hand"><header><h2>手段牌</h2><span>4 张</span></header><div class="hand-grid">${me.hand.methods.map((item) => handCard(item, 'method', revealed.has(item.id))).join('')}</div></section>
     <button class="btn btn-secondary leave-game" id="return-waiting">${icon('back')} 返回等待房</button>
@@ -213,7 +212,7 @@ function roomView(state) {
   }
   const me = room.players.find((player) => player.id === state.session.playerId);
   if (!me) return '<main class="loading-screen"><p>当前玩家席位不存在</p></main>';
-  return `${room.status === 'lobby' ? lobby(room, me, state) : state.screen === 'waiting' ? gameWaiting(room, me, state) : game(room, me, state)}${state.roleVisible ? roleModal(me, room) : ''}${state.uiModal?.type === 'replacement' ? replacementModal(state) : ''}${state.uiModal?.type === 'card-detail' ? cardDetailModal(me, state) : ''}`;
+  return `${room.status === 'lobby' ? lobby(room, me, state) : state.screen === 'waiting' ? gameWaiting(room, me, state) : game(room, me, state)}${state.roleVisible ? roleModal(me, room, state.localGame) : ''}${state.uiModal?.type === 'replacement' ? replacementModal(state) : ''}${state.uiModal?.type === 'card-detail' ? cardDetailModal(me, state) : ''}`;
 }
 
 function previewSwitcher(state) {

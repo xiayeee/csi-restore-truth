@@ -33,10 +33,13 @@ export function createActions(network) {
     showRole: () => {
       updateLocal((local) => { local.roleViewed = true; });
       update({ roleVisible: true });
-      if (!getState().previewMode) attempt(() => network.emit('identity:viewed'));
     },
     refreshRoom: () => getState().previewMode ? update({ error: '' }) : attempt(() => network.emit('room:refresh')),
-    hideRole: () => { updateLocal((local) => { local.roleHidden = true; }); update({ roleVisible: false, ...(getState().previewMode ? { previewView: 'suspect' } : {}) }); },
+    hideRole: () => {
+      updateLocal((local) => { local.roleHidden = true; });
+      update({ roleVisible: false, ...(getState().previewMode ? { previewView: 'suspect' } : {}) });
+      if (!getState().previewMode) attempt(() => network.emit('identity:viewed'));
+    },
     revealCard: (cardId) => updateLocal((local) => { if (!local.revealedIds.includes(cardId)) local.revealedIds.push(cardId); }),
     revealEvidence: (cardId) => updateLocal((local) => { if (!local.witness.revealedEvidenceIds.includes(cardId)) local.witness.revealedEvidenceIds.push(cardId); }),
     selectAnswer: (methodId, clueId) => updateLocal((local) => { if (!local.selectedAnswer) local.selectedAnswer = { methodId, clueId }; }),
