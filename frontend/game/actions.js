@@ -42,7 +42,17 @@ export function createActions(network) {
     },
     revealCard: (cardId) => updateLocal((local) => { if (!local.revealedIds.includes(cardId)) local.revealedIds.push(cardId); }),
     revealEvidence: (cardId) => updateLocal((local) => { if (!local.witness.revealedEvidenceIds.includes(cardId)) local.witness.revealedEvidenceIds.push(cardId); }),
-    selectAnswer: (methodId, clueId) => updateLocal((local) => { if (!local.selectedAnswer) local.selectedAnswer = { methodId, clueId }; }),
+    selectAnswerCard: (type, cardId) => updateLocal((local) => {
+      if (local.selectedAnswer) return;
+      if (!local.answerDraft) local.answerDraft = { methodId: null, clueId: null };
+      const key = type === 'method' ? 'methodId' : 'clueId';
+      local.answerDraft[key] = local.answerDraft[key] === cardId ? null : cardId;
+    }),
+    confirmAnswer: () => updateLocal((local) => {
+      if (local.selectedAnswer || !local.answerDraft?.methodId || !local.answerDraft?.clueId) return;
+      local.selectedAnswer = { ...local.answerDraft };
+      local.answerDraft = { methodId: null, clueId: null };
+    }),
     placeMarker: (marker, evidenceId, optionIndex) => updateLocal((local) => {
       const markers = local.witness.markers;
       Object.keys(markers).forEach((number) => {

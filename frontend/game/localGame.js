@@ -62,6 +62,7 @@ function freshLocal(room, me) {
     roleHidden: false,
     revealedIds: [],
     selectedAnswer: null,
+    answerDraft: { methodId: null, clueId: null },
     witness: me.role === 'witness' ? {
       evidence,
       revealedEvidenceIds: [],
@@ -80,6 +81,7 @@ export function loadLocalGame(room, playerId) {
   const key = keyFor(room, playerId);
   const saved = JSON.parse(localStorage.getItem(key) || 'null');
   const local = saved?.gameId === room.gameId ? saved : freshLocal(room, me);
+  if (!local.answerDraft) local.answerDraft = { methodId: null, clueId: null };
   if (local.witness && !Array.isArray(local.witness.revealedEvidenceIds)) local.witness.revealedEvidenceIds = [];
   if (local.witness) local.witness.drawnEvents = local.witness.drawnEvents.map((event) => ({ revealed: true, collapsed: false, ...event }));
   if (local.witness && !Array.isArray(local.witness.drawnScenes)) local.witness.drawnScenes = [];

@@ -138,6 +138,21 @@ body.preview-mode { padding-bottom: 58px; }
   .suspect-board .hand-card { width: auto; height: 100%; max-width: 100%; max-height: none; }
 }
 
+.suspect-board:has(.answer-chooser) { grid-template-areas: "title" "answer" "clue" "method" "leave"; }
+.answer-chooser { grid-area: answer; min-height: 38px; display: flex; align-items: center; gap: 12px; padding: 5px 12px; border: 1px solid #6e4c3d; color: #aa9b86; background: rgba(75,26,25,.32); }
+.answer-chooser span { color: #d6b36f; font-family: var(--font-display); }.answer-chooser small { margin-right: auto; font-size: 10px; }.answer-chooser .btn { min-height: 30px; padding: 4px 13px; }
+.hand-card.answer-selected .hand-front { border-width: 3px; border-color: #e7bf62; box-shadow: 0 0 0 3px rgba(231,191,98,.25), 0 0 22px rgba(231,191,98,.58); }
+.hand-card.answer-selected .hand-front::after { content: "已选择"; position: absolute; top: 6px; right: 6px; z-index: 3; padding: 3px 6px; color: #21170c; background: #e7bf62; font: 800 9px var(--font-display); }
+.identity-answer.pending { display: block; text-align: center; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .landscape-stage .suspect-board:has(.answer-chooser) { grid-template-rows: auto minmax(0,1fr) minmax(0,1fr) auto; grid-template-areas: "answer" "clue" "method" "leave"; }
+  .landscape-stage .answer-chooser { min-height: 30px; padding-block: 3px; }.landscape-stage .answer-chooser small { display: none; }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .suspect-board:has(.answer-chooser) { grid-template-rows: auto minmax(0,1fr) minmax(0,1fr) auto; grid-template-areas: "answer" "clue" "method" "leave"; }
+  .answer-chooser { min-height: 30px; padding-block: 3px; }.answer-chooser small { display: none; }
+}
+
 @media (max-width: 760px) and (orientation: portrait) {
   body:has(.landscape-stage) { overflow: hidden; }
   .landscape-stage { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; overflow: auto; transform: rotate(90deg) translateY(-100%); transform-origin: top left; background: var(--charcoal); }

@@ -110,22 +110,32 @@ function killerIdentityAnswer(me, local) {
     const clue = me.hand.clues.find((card) => card.id === answer.clueId)?.name;
     return `<section class="identity-answer locked"><span>已锁定作案组合</span><b>${esc(method)} ＋ ${esc(clue)}</b><small>仅在私密身份卡内显示</small></section>`;
   }
-  return `<form id="answer-form" class="identity-answer"><div><span>秘密选择作案组合</span><small>确认后不可修改，仅保存在本机</small></div><label>正确手段<select name="methodId">${me.hand.methods.map((card) => `<option value="${card.id}">${esc(card.name)}</option>`).join('')}</select></label><label>正确线索<select name="clueId">${me.hand.clues.map((card) => `<option value="${card.id}">${esc(card.name)}</option>`).join('')}</select><button class="btn btn-primary">锁定组合</button></form>`;
+  return `<section class="identity-answer pending"><span>作案组合尚未锁定</span><small>请隐藏身份并进入手牌桌面；翻开全部 8 张手牌后，直接点选 1 张手段牌和 1 张线索牌。</small></section>`;
 }
 
-function handCard(item, type, revealed) {
+function handCard(item, type, revealed, selection = {}) {
   const label = type === 'method' ? '手段牌' : '线索牌';
-  return `<button class="hand-card ${type} ${revealed ? 'revealed' : ''}" ${revealed ? `data-detail-card="${item.id}"` : `data-reveal="${item.id}"`} aria-label="${revealed ? `${item.name}，点击查看大图` : `${label}，点击翻开`}">
+  const selectable = revealed && selection.enabled && !selection.locked;
+  const selected = selection.selectedId === item.id;
+  const action = !revealed ? `data-reveal="${item.id}"` : selectable ? `data-select-answer="${item.id}" data-card-type="${type}"` : `data-detail-card="${item.id}"`;
+  const hint = !revealed ? `${label}，点击翻开` : selectable ? `${item.name}，点击${selected ? '取消' : '选择'}为作案${type === 'method' ? '手段' : '线索'}` : `${item.name}，点击查看大图`;
+  return `<button class="hand-card ${type} ${revealed ? 'revealed' : ''} ${selected ? 'answer-selected' : ''}" ${action} aria-label="${hint}">
     <span class="hand-card-inner"><span class="hand-back"><small>${label}</small><b>CSI</b><i>点击翻开</i></span><span class="hand-front">${objectArt(item.name)}<b>${esc(item.name)}</b><small>${label}</small></span></span>
   </button>`;
 }
 
 function handPanel(me, local) {
   const revealed = new Set(local.revealedIds);
+  const allRevealed = [...me.hand.clues, ...me.hand.methods].every((card) => revealed.has(card.id));
+  const draft = local.answerDraft || {};
+  const choosing = me.role === 'killer' && !local.selectedAnswer;
+  const selection = { enabled: choosing && allRevealed, locked: Boolean(local.selectedAnswer) };
+  const answerChooser = choosing ? `<section class="answer-chooser ${allRevealed ? 'ready' : ''}"><span>${allRevealed ? '请选择作案组合' : `翻开全部手牌后可选择作案组合（${revealed.size}/8）`}</span>${allRevealed ? `<small>点选 1 张线索牌和 1 张手段牌，确认后不可修改</small><button class="btn btn-primary" id="confirm-answer" ${draft.methodId && draft.clueId ? '' : 'disabled'}>确认并锁定组合</button>` : ''}</section>` : '';
   return `<main class="game-board suspect-board">
     <section class="board-title"><div><p>PRIVATE EVIDENCE</p><h1>我的手牌</h1></div><span>${icon('eye')} 仅当前设备可见</span></section>
-    <section class="hand-section clue-hand"><header><h2>线索牌</h2><span>4 张</span></header><div class="hand-grid">${me.hand.clues.map((item) => handCard(item, 'clue', revealed.has(item.id))).join('')}</div></section>
-    <section class="hand-section method-hand"><header><h2>手段牌</h2><span>4 张</span></header><div class="hand-grid">${me.hand.methods.map((item) => handCard(item, 'method', revealed.has(item.id))).join('')}</div></section>
+    ${answerChooser}
+    <section class="hand-section clue-hand"><header><h2>线索牌</h2><span>4 张</span></header><div class="hand-grid">${me.hand.clues.map((item) => handCard(item, 'clue', revealed.has(item.id), { ...selection, selectedId: draft.clueId })).join('')}</div></section>
+    <section class="hand-section method-hand"><header><h2>手段牌</h2><span>4 张</span></header><div class="hand-grid">${me.hand.methods.map((item) => handCard(item, 'method', revealed.has(item.id), { ...selection, selectedId: draft.methodId })).join('')}</div></section>
     <button class="btn btn-secondary leave-game" id="return-waiting">${icon('back')} 返回等待房</button>
   </main>`;
 }
@@ -166,7 +176,7 @@ function witnessPanel(local) {
 
 function game(room, me, state) {
   if (!state.localGame?.roleHidden) return `${appHeader(room, state)}${lockedIdentity()}`;
-  return `<div class="landscape-stage">${appHeader(room, state, true)}${me.role === 'witness' ? witnessPanel(state.localGame) : handPanel(me, state.localGame)}<footer class="game-footer"><span>${esc(me.nickname)} · ${roleNames[me.role]} · 第 ${room.gameId} 局</span>${hostControls(room, me, true)}</footer></div>`;
+  return `<div class="landscape-stage">${appHeader(room, state, true)}${me.role === 'witness' ? witnessPanel(state.localGame) : handPanel(me, state.localGame)}<footer class="game-footer"><span>${esc(me.nickname)} · 第 ${room.gameId} 局</span>${hostControls(room, me, true)}</footer></div>`;
 }
 
 function gameWaiting(room, me, state) {
@@ -249,7 +259,8 @@ function bind(root, actions, state) {
   root.querySelector('#dissolve-room')?.addEventListener('click', () => confirm('解散后房间号立即失效。继续吗？') && (releaseOrientation(), actions.dissolveRoom()));
   root.querySelector('#return-waiting')?.addEventListener('click', () => confirm('返回等待页后本机对局状态会保留，确定吗？') && (releaseOrientation(), actions.returnToWaiting()));
   root.querySelector('#resume-game')?.addEventListener('click', async () => { await requestLandscape(); actions.resumeGame(); });
-  root.querySelector('#answer-form')?.addEventListener('submit', (event) => { event.preventDefault(); const data = new FormData(event.currentTarget); if (confirm('作案组合确认后不可修改，确定吗？')) actions.selectAnswer(data.get('methodId'), data.get('clueId')); });
+  root.querySelectorAll('[data-select-answer]').forEach((element) => element.addEventListener('click', () => actions.selectAnswerCard(element.dataset.cardType, element.dataset.selectAnswer)));
+  root.querySelector('#confirm-answer')?.addEventListener('click', () => confirm('作案组合确认后不可修改，确定吗？') && actions.confirmAnswer());
   root.querySelectorAll('[data-reveal]').forEach((element) => element.addEventListener('click', () => actions.revealCard(element.dataset.reveal)));
   root.querySelectorAll('[data-detail-card]').forEach((element) => element.addEventListener('click', () => actions.openCardDetail(element.dataset.detailCard)));
   root.querySelectorAll('[data-reveal-evidence]').forEach((element) => element.addEventListener('click', () => actions.revealEvidence(element.dataset.revealEvidence)));
