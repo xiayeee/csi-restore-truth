@@ -180,7 +180,7 @@ function witnessPanel(local) {
 
 function game(room, me, state) {
   if (!state.localGame?.roleHidden) return `${appHeader(room, state)}${lockedIdentity()}`;
-  return `<div class="landscape-stage">${appHeader(room, state, true)}${me.role === 'witness' ? witnessPanel(state.localGame) : handPanel(me, state.localGame)}<footer class="game-footer"><span>${esc(me.nickname)} · 第 ${room.gameId} 局</span><div class="game-footer-actions"><button class="btn btn-secondary" id="return-waiting">${icon('back')} 返回等待房</button>${hostControls(room, me, true)}</div></footer></div>`;
+  return `<div class="landscape-stage">${appHeader(room, state, true)}${me.role === 'witness' ? witnessPanel(state.localGame) : handPanel(me, state.localGame)}<footer class="game-footer"><span>${esc(me.nickname)} · 第 ${room.gameId} 局</span><div class="game-footer-actions"><button class="btn btn-secondary" id="return-waiting">${icon('back')} 返回等待房</button>${hostControls(room, me, true)}</div></footer>${state.uiModal?.type === 'event-detail' ? eventDetailModal(state) : ''}</div>`;
 }
 
 function gameWaiting(room, me, state) {
@@ -226,7 +226,7 @@ function roomView(state) {
   }
   const me = room.players.find((player) => player.id === state.session.playerId);
   if (!me) return '<main class="loading-screen"><p>当前玩家席位不存在</p></main>';
-  return `${room.status === 'lobby' ? lobby(room, me, state) : state.screen === 'waiting' ? gameWaiting(room, me, state) : game(room, me, state)}${state.roleVisible ? roleModal(me, room, state.localGame) : ''}${state.uiModal?.type === 'replacement' ? replacementModal(state) : ''}${state.uiModal?.type === 'card-detail' ? cardDetailModal(me, state) : ''}${state.uiModal?.type === 'event-detail' ? eventDetailModal(state) : ''}`;
+  return `${room.status === 'lobby' ? lobby(room, me, state) : state.screen === 'waiting' ? gameWaiting(room, me, state) : game(room, me, state)}${state.roleVisible ? roleModal(me, room, state.localGame) : ''}${state.uiModal?.type === 'replacement' ? replacementModal(state) : ''}${state.uiModal?.type === 'card-detail' ? cardDetailModal(me, state) : ''}`;
 }
 
 function previewSwitcher(state) {
