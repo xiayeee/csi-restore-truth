@@ -37,6 +37,7 @@ function registerSocketServer(io, roomService) {
     action('game:start', (roomCode, playerId) => roomService.startGame(roomCode, playerId));
     action('game:end', (roomCode, playerId) => roomService.endGame(roomCode, playerId));
     action('identity:viewed', (roomCode, playerId) => roomService.markIdentityViewed(roomCode, playerId));
+    action('room:leave', (roomCode, playerId) => roomService.leaveRoom(roomCode, playerId));
     socket.on('room:refresh', guarded(socket, () => {
       const roomCode = socket.data.roomCode;
       const playerId = socket.data.playerId;

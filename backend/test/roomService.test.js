@@ -86,3 +86,16 @@ test('只有房主能解散房间', () => {
   service.dissolveRoom(room.code, host.id);
   assert.equal(service.rooms.has(room.code), false);
 });
+
+test('普通玩家可以离开房间并加入其他房间，房主不能直接离开', () => {
+  const service = new RoomService();
+  const first = service.createRoom('房主一');
+  const guest = service.joinRoom(first.room.code, '玩家').player;
+  assert.throws(() => service.leaveRoom(first.room.code, first.player.id), /房主请使用解散房间/);
+  service.leaveRoom(first.room.code, guest.id);
+  assert.equal(first.room.players.some((player) => player.id === guest.id), false);
+  const second = service.createRoom('房主二');
+  const rejoined = service.joinRoom(second.room.code, '玩家');
+  assert.equal(rejoined.room.code, second.room.code);
+  assert.equal(rejoined.player.nickname, '玩家');
+});

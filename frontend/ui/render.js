@@ -68,7 +68,7 @@ function appHeader(room, state, showIdentity = false) {
 }
 
 function hostControls(room, me, compact = false) {
-  if (!me.isHost) return '';
+  if (!me.isHost) return `<div class="host-controls ${compact ? 'compact' : ''}"><button class="btn btn-secondary" id="leave-room">离开房间</button></div>`;
   return `<div class="host-controls ${compact ? 'compact' : ''}">
     ${room.status === 'playing' ? '<button class="btn btn-danger" id="end-game">结束本局</button>' : ''}
     <button class="btn btn-ghost-danger" id="dissolve-room">解散房间</button>
@@ -257,6 +257,7 @@ function bind(root, actions, state) {
   root.querySelector('#hide-role')?.addEventListener('click', async () => { await requestLandscape(); actions.hideRole(); });
   root.querySelector('#end-game')?.addEventListener('click', () => confirm('结束后所有玩家返回等待房，本局本地状态将清除。继续吗？') && (releaseOrientation(), actions.endGame()));
   root.querySelector('#dissolve-room')?.addEventListener('click', () => confirm('解散后房间号立即失效。继续吗？') && (releaseOrientation(), actions.dissolveRoom()));
+  root.querySelector('#leave-room')?.addEventListener('click', () => confirm('离开后将清除本机在此房间的记录，并返回加入页面。确定吗？') && (releaseOrientation(), actions.leaveRoom()));
   root.querySelector('#return-waiting')?.addEventListener('click', () => confirm('返回等待页后本机对局状态会保留，确定吗？') && (releaseOrientation(), actions.returnToWaiting()));
   root.querySelector('#resume-game')?.addEventListener('click', async () => { await requestLandscape(); actions.resumeGame(); });
   root.querySelectorAll('[data-select-answer]').forEach((element) => element.addEventListener('click', () => actions.selectAnswerCard(element.dataset.cardType, element.dataset.selectAnswer)));

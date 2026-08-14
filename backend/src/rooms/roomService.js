@@ -141,6 +141,14 @@ class RoomService {
     return room;
   }
 
+  leaveRoom(roomCode, playerId) {
+    const room = this.requireRoom(roomCode);
+    const player = this.requirePlayer(room, playerId);
+    if (player.id === room.hostId) throw new RoomError('HOST_CANNOT_LEAVE', '房主请使用解散房间功能');
+    room.players = room.players.filter((item) => item.id !== playerId);
+    return room;
+  }
+
   dissolveRoom(roomCode, playerId) {
     const room = this.requireRoom(roomCode);
     if (room.hostId !== playerId) throw new RoomError('HOST_ONLY', '只有房主可以解散房间');

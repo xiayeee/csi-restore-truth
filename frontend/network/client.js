@@ -39,5 +39,9 @@ export function createNetwork(onSnapshot, onConnection, onClosed) {
         socket.emit(event, payload, (reply) => reply.ok ? resolve(reply.result) : reject(new Error(reply.error.message)));
       });
     },
+    disconnect() {
+      socket?.disconnect();
+      socket = undefined;
+    },
   };
 }

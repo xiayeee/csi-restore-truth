@@ -30,6 +30,14 @@ export function createActions(network) {
     start: () => getState().previewMode ? previewView('identity') : attempt(() => network.emit('game:start')),
     endGame: () => getState().previewMode ? previewView('lobby') : attempt(() => network.emit('game:end')),
     dissolveRoom: () => getState().previewMode ? previewView('cover') : attempt(() => network.emit('room:dissolve')),
+    leaveRoom: () => getState().previewMode ? previewView('entry') : attempt(async () => {
+      const code = getState().room?.code;
+      await network.emit('room:leave');
+      network.disconnect();
+      if (code) clearRoomLocal(code);
+      clearSession();
+      update({ screen: 'home', connection: 'idle', error: '' });
+    }),
     showRole: () => {
       updateLocal((local) => { local.roleViewed = true; });
       update({ roleVisible: true });
